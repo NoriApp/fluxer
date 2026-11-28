@@ -13,22 +13,23 @@
 
 ---
 
-Nori is a free multipurpose bot for Fluxer, built with TypeScript and [fluxer.js](https://fluxer.js.org). It brings multiple features together in one bot, providing a convenient and versatile experience for your server.
+Nori is a multipurpose bot for Fluxer, built with TypeScript and [Wumbly](https://www.npmjs.com/package/wumbly). It provides music, moderation, utility, and owner tools through a prefix-based command system.
 
 ## Features
 
-- Music playback in voice channels with a queue system
-- Spotify as the default music search provider
-- Multiple commands for server utilities and entertainment
-- Portuguese (Brazil) and English (US) language support
-- Accept the Terms of Service and choose your language through message reactions
-- Simple command system using the `-` prefix
+- **Music**: play, pause, resume, skip, stop, queue, volume, loop, shuffle, clear.
+- **Moderation**: lock and unlock channels.
+- **Utilities**: help, ping, language, node.
+- **Owner**: eval, blacklist, premium.
+- **Localization**: Portuguese (Brazil) and English (US).
+- **Terms flow**: first-time users accept Terms of Service and choose a language through message reactions.
+- **API**: simple HTTP status/guilds endpoint configured by `config.api`.
 
 ## Getting Started
 
-1. Add Nori to your server.
-2. Use `-help` to view the available commands.
-3. On your first use, react to the message to accept the Terms of Service and select your language.
+1. Add Nori to your Fluxer server.
+2. Use `-help` to view available commands.
+3. On first use, react to the Terms/language prompt to continue.
 
 ## Development
 
@@ -37,7 +38,7 @@ Nori is a free multipurpose bot for Fluxer, built with TypeScript and [fluxer.js
 - Node.js
 - npm
 - MongoDB
-- A configured Lavalink node
+- Lavalink/Obsidian node credentials for music features
 
 ### Installation
 
@@ -46,19 +47,38 @@ npm install
 cp .env.example .env.dev
 ```
 
-Edit the `.env.dev` file and fill in the required credentials and configuration values.
+Fill `.env.dev` with the required values:
 
-Once configured, start the bot in development mode:
+```env
+TOKEN=
+CLIENT_SECRET=
+MONGODB_URI=
+
+OBISIDIAN_HOST=
+OBISIDIAN_PORT=
+OBISIDIAN_PASSWORD=
+OBISIDIAN_SECURE=
+```
+
+Run in development:
 
 ```bash
 npm run dev
 ```
 
-### Technologies
+Build and start:
 
-- [fluxer.js](https://fluxer.js.org) (`@fluxerjs/core`, `@fluxerjs/voice`, `@fluxerjs/sharding`)
-- MongoDB
-- TypeScript
+```bash
+npm run build
+npm start
+```
+
+## Project Notes
+
+- **Framework**: Nori currently runs on `wumbly@0.1.0`.
+- **Compatibility**: `src/structures/utils/compat.ts` contains compatibility helpers used during the FluxerJS → Wumbly migration.
+- **Cluster**: the old sharding setup was simplified; `src/cluster.ts` currently starts a single process.
+- **Voice/Music**: music commands and Lavalink/player code are present, but voice playback depends on the configured audio/Lavalink setup and runtime compatibility.
 
 ## Links
 
