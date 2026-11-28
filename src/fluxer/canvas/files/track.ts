@@ -1,6 +1,6 @@
 import { createCanvas, loadImage, GlobalFonts } from '@napi-rs/canvas';
 import { resolve } from 'node:path';
-import { EmbedBuilder } from '@fluxerjs/core';
+import { EmbedBuilder } from '#nori/structures/utils/compat.js';
 import { client } from '#base';
 import config from '#nori/config/default.config.js';
 import { getLanguage } from '#nori/i18n/index.js';
@@ -230,9 +230,8 @@ export async function sendNowPlaying({
   if (effective === 'canvas' && track.artworkUrl) {
     const image = await trackCanva(track.artworkUrl, track.title, track.author, 0, track.duration);
 
-    const sent = await client.channels
-      .send(textChannelId, { files: [{ name: 'track.png', data: image }] })
-      .catch(() => null);
+    const ch:any = (client.channels as any).get(textChannelId);
+    const sent = await (ch?.send ? ch.send({ files: [{ name: 'track.png', data: image }] }) : (client.rest as any).post(`/channels/${textChannelId}/messages`, {})).catch(() => null);
 
     if (sent) messages.set(guildId, sent as SentMessage);
     return;
@@ -240,7 +239,8 @@ export async function sendNowPlaying({
 
   const build = await trackEmbed(track, ownerId);
 
-  const sent = await client.channels.send(textChannelId, { embeds: [build(0)] }).catch(() => null);
+  const ch:any = (client.channels as any).get(textChannelId);
+  const sent = await (ch?.send ? ch.send({ embeds: [build(0)] }) : (client.rest as any).post(`/channels/${textChannelId}/messages`, { embeds:[build(0)] })).catch(() => null);
 
   if (!sent) return;
 

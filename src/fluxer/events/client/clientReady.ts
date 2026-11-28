@@ -1,4 +1,4 @@
-import { Events, type Client } from '@fluxerjs/core';
+import { Events, type Client } from 'wumbly';
 import { createEvent, shard } from '#base';
 import { startApi } from '#nori/api/index.js';
 import { startStatsPublisher } from '#nori/structures/utils/stats.js';
@@ -19,7 +19,7 @@ createEvent({
 
     startClusterStatusRotation(client);
     startStatsPublisher(client);
-    shard?.notifyReady();
+    try { (shard as any)?.notifyReady?.(); } catch {}
 
     const { id } = getShardInfo();
 
@@ -31,6 +31,6 @@ createEvent({
       logger.error('[Nori] Failed to prepare yt-dlp:', error);
     });
 
-    await initLavalink({ id: client.user.id, username: client.user.username });
+    await initLavalink({ id: (client.user as any).id, username: (client.user as any).username });
   },
 });

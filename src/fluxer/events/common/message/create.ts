@@ -1,4 +1,4 @@
-import { Events, type Message } from '@fluxerjs/core';
+import { Events, type Message } from 'wumbly';
 import { client, commands, createEvent, voiceManager } from '#base';
 import config from '#nori/config/default.config.js';
 import { db } from '#nori/db/index.js';
@@ -17,7 +17,7 @@ createEvent({
   run: async (message: Message) => {
     if (message.author.bot || !message.guildId) return;
 
-    const guildId = message.guildId;
+    const guildId: string = String(message.guildId ?? "");
 
     const [guild, user] = (await Promise.all([
       db.guild.findOne({ guildId }).select('prefix').lean(),
@@ -26,8 +26,8 @@ createEvent({
 
     const prefix = guild?.prefix || config.prefix;
 
-    if (isBotMention(message.content.trim(), client.user?.id)) {
-      if (isFreshGuild(guildId) && !(await claimMessage(guildId, message.id))) return;
+    if (isBotMention(message.content.trim(), (client.user as any)?.id)) {
+      if (isFreshGuild(guildId) && !(await claimMessage(guildId as string, message.id as string))) return;
 
       const t = resolveLanguage(user?.language ?? 'en-US');
       await message.reply(t.general.mention(prefix)).catch(() => null);
@@ -40,7 +40,7 @@ createEvent({
     const command = commands.get((rawName ?? '').toLowerCase());
     if (!command) return;
 
-    if (isFreshGuild(guildId) && !(await claimMessage(guildId, message.id))) return;
+    if (isFreshGuild(guildId) && !(await claimMessage(guildId as string, message.id as string))) return;
 
     const t = resolveLanguage(user?.language ?? config.locale);
 
@@ -62,8 +62,8 @@ createEvent({
         client,
         message,
         user: message.author,
-        guildId,
-        channelId: message.channelId,
+        guildId: guildId as string,
+        channelId: String(message.channelId ?? ""),
         args,
         prefix,
         commands,
@@ -77,8 +77,8 @@ createEvent({
 
       logger.error(err.message, err, {
         command: command.name,
-        guildId,
-        channelId: message.channelId,
+        guildId: guildId as string,
+        channelId: String(message.channelId ?? ""),
       });
     }
   },

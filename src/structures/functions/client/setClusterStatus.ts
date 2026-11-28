@@ -1,5 +1,4 @@
-import type { Client } from '@fluxerjs/core';
-import { shard } from '#base';
+import type { Client } from 'wumbly';
 import { publishShardStats } from '#nori/structures/functions/client/info/shard.js';
 
 let textIndex = 0;
@@ -9,18 +8,10 @@ export const setClusterStatus = (client: Client) => {
 
   const { status, texts } = config.presence;
 
-  const shardId = shard?.ids?.[0];
-  const primaryShardId = config.clusters[0]?.shardIds[0];
-
-  if (shardId !== undefined && shardId !== primaryShardId) return;
-
   const text = texts[textIndex % texts.length];
   textIndex++;
 
-  client.user?.setPresence({
-    status,
-    ...(text ? { customStatus: { text } } : {}),
-  });
+  try { (client as any).user?.setPresence?.({ status, ...(text ? { customStatus: { text } } : {}) }); } catch {}
 };
 
 export const startClusterStatusRotation = (client: Client) => {

@@ -1,4 +1,5 @@
-import { EmbedBuilder, Events, type Guild } from '@fluxerjs/core';
+import { Events, type Guild } from 'wumbly';
+import { EmbedBuilder } from '#nori/structures/utils/compat.js';
 import { client, createEvent } from '#base';
 import config from '#nori/config/default.config.js';
 import { db } from '#nori/db/index.js';
@@ -36,14 +37,14 @@ const thanksEmbed = (guild: Guild) =>
     );
 
 const sendThanks = async (guild: Guild) => {
-  const channels = [...guild.channels.values()]
+  const channels: any[] = Array.from((((guild as any).channels as any)?.cache?.values?.() ?? []) as any)
     .filter(
-      (channel) =>
+      (channel: any) =>
         TEXT_CHANNEL_TYPES.has(channel.type as number) &&
-        channel.isTextBased(),
+        (typeof channel.isTextBased==='function' ? channel.isTextBased() : true),
     )
     .sort(
-      (a, b) =>
+      (a: any, b: any) =>
         Number((a as { position?: number }).position ?? 0) -
         Number((b as { position?: number }).position ?? 0),
     )
@@ -90,13 +91,12 @@ const sendLog = async (guild: Guild) => {
     )
     .setTimestamp();
 
-  const icon = guild.iconURL();
+  const icon = ((guild as any).iconURL as any)?.() ?? null;
 
-  if (icon) embed.setThumbnail(icon);
+  if (icon) embed.setThumbnail(icon as any);
 
-  await client.channels.send(config.channels.guildsId, {
-    embeds: [embed],
-  });
+  const ch:any = (client.channels as any).get(config.channels.guildsId);
+  await (ch?.send ? ch.send({ embeds: [embed] }) : (client.rest as any).post(`/channels/${config.channels.guildsId}/messages`, { embeds:[embed] })).catch(()=>null);
 };
 
 createEvent({
@@ -104,13 +104,13 @@ createEvent({
   event: Events.GuildCreate,
   run: async (guild: Guild) => {
     try {
-      if ((client.uptime ?? 0) >= STARTUP_GRACE) {
+      if (((client as any).uptime ?? 0) >= STARTUP_GRACE) {
         markFreshGuild(guild.id);
       }
 
       if (!(await isNewGuild(guild.id))) return;
 
-      if ((client.uptime ?? 0) < STARTUP_GRACE) return;
+      if (((client as any).uptime ?? 0) < STARTUP_GRACE) return;
 
       await sendThanks(guild);
       await sendLog(guild);

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { Client, Guild } from '@fluxerjs/core';
+import type { Client, Guild } from 'wumbly';
 import { getShardInfo } from '#nori/structures/functions/client/info/shard.js';
 
 const directory = path.join(os.tmpdir(), 'nori-api');
@@ -60,13 +60,13 @@ const memberCount = async (client: Client, guild: Guild) => {
 };
 
 const describe = async (client: Client, guild: Guild, shard: number | null): Promise<GuildInfo> => {
-  const icon = guild.iconURL({ size: 128 });
+  const icon = ((guild as any).iconURL as any)?.({ size: 128 }) ?? null;
 
   return {
     id: guild.id,
-    name: guild.name,
-    icon,
-    acronym: icon ? null : acronym(guild.name),
+    name: String((guild as any).name ?? "Unknown"),
+    icon: icon ?? undefined,
+    acronym: icon ? null : acronym(String((guild as any).name ?? "Unknown")),
     members: await memberCount(client, guild),
     shard,
   };
@@ -74,7 +74,7 @@ const describe = async (client: Client, guild: Guild, shard: number | null): Pro
 
 export const publishStats = async (client: Client) => {
   const { id, name } = getShardInfo();
-  const guilds = [...client.guilds.values()];
+  const guilds: any[] = Array.from((client.guilds as any).values());
   const described: GuildInfo[] = [];
 
   for (let index = 0; index < guilds.length; index += chunkSize) {
@@ -82,7 +82,7 @@ export const publishStats = async (client: Client) => {
     described.push(...(await Promise.all(chunk.map((guild) => describe(client, guild, id ?? null)))));
   }
 
-  const ping = client.ws.ping;
+  const ping = ((client as any).ws?.ping ?? -1);
 
   const snapshot: ShardSnapshot = {
     id: id ?? null,

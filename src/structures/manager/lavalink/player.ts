@@ -7,7 +7,7 @@ import {
 import { sendNowPlaying } from '#nori/fluxer/canvas/files/track.js';
 import { resolveAudioUrl, stopEncoder } from '#nori/structures/manager/yt-dlp.js';
 import { client, voiceManager } from '#base';
-import { VoiceChannel } from '@fluxerjs/core';
+import { VoiceChannel } from '#nori/structures/utils/compat.js';
 import { type GuildQueue, type QueueTrack } from './types.js';
 import {
   isYoutubeTrack,
@@ -135,14 +135,14 @@ const playSource = (
 
 const JOIN_RETRY_DELAY_MS = 1000;
 
-const joinVoice = async (guildId: string, channel: VoiceChannel) => {
+const joinVoice = async (guildId: string, channel: any) => {
   try {
-    return await voiceManager.join(channel);
+    return await voiceManager.join(channel as any);
   } catch {
     voiceManager.leave(guildId);
     await new Promise((resolve) => setTimeout(resolve, JOIN_RETRY_DELAY_MS));
 
-    return voiceManager.join(channel);
+    return voiceManager.join(channel as any);
   }
 };
 

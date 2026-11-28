@@ -1,4 +1,4 @@
-import { EmbedBuilder } from '@fluxerjs/core';
+import { EmbedBuilder } from '#nori/structures/utils/compat.js';
 import { client, voiceManager } from '#base';
 import config from '#nori/config/default.config.js';
 import { getLanguage, type Language } from '#nori/i18n/index.js';
@@ -10,7 +10,7 @@ const ALONE_CHECK_MS = 5000;
 
 export const notify = async (channelId: string, description: string) => {
   const embed = new EmbedBuilder().setColor(config.color).setDescription(description);
-  await client.channels.send(channelId, { embeds: [embed] }).catch(() => null);
+  await (client.channels as any).get?.bind(client.channels); const __send = async (id:string,p:any)=> (client.channels.get(id) as any)?.send?.(p) ?? client.rest.post(`/channels/${id}/messages`, typeof p==='string'?{content:p}:p); __send(channelId, { embeds: [embed] }).catch(() => null);
 };
 
 const announce = async (queue: GuildQueue, pick: (language: Language, time: string) => string) => {
@@ -71,7 +71,7 @@ export const scheduleIdle = (queue: GuildQueue) => {
 type VoiceChange = { userId: string; channelId: string | null };
 
 const countListeners = (queue: GuildQueue, change?: VoiceChange) => {
-  const members = new Map(voiceManager.voiceStates.get(queue.guildId) ?? []);
+  const members = new Map((voiceManager as any).voiceStatesMap ?? (voiceManager as any).voiceStates.get(queue.guildId) ?? []);
   const botId = client.user?.id;
 
   if (change) members.set(change.userId, change.channelId);

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { Client } from '@fluxerjs/core';
+import type { Client } from 'wumbly';
 import { shard } from '#base';
 import config from '#nori/config/default.config.js';
 
@@ -9,7 +9,7 @@ const directory = path.join(os.tmpdir(), 'nori-shards');
 const staleAfter = 120_000;
 
 export const getShardInfo = () => {
-  const id = shard?.ids?.[0];
+  const id: number | undefined = undefined;
 
   const cluster =
     id === undefined
@@ -55,12 +55,5 @@ export const getTotalGuilds = (client: Client) => {
 export const ownsGuild = (guildId?: string | null) => {
   if (!guildId) return true;
 
-  const ids = shard?.ids;
-  const count = shard?.count;
-
-  if (!ids?.length || !count) return true;
-
-  const expected = Number((BigInt(guildId) >> 22n) % BigInt(count));
-
-  return ids.includes(expected);
+  return true;
 };

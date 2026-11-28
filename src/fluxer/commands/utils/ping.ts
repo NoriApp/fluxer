@@ -1,4 +1,4 @@
-import { Client, EmbedBuilder } from '@fluxerjs/core';
+import { EmbedBuilder } from '#nori/structures/utils/compat.js';
 import { createCommand } from '#base';
 import config from '#nori/config/default.config.js';
 import { Category, setDescription } from '#nori/lib/category.js';
@@ -17,13 +17,13 @@ createCommand({
     const formatLatency = (ms: number | null) =>
       ms === null || ms < 0 ? p.unavailable : `${ms}ms`;
 
-    const messageDelay = Math.max(0, Date.now() - ctx.message.createdAt.getTime());
+    const messageDelay = Math.max(0, Date.now() - (new Date((ctx.message as any).createdAt ?? Date.now()).getTime()));
 
     const measureRest = async () => {
       const started = Date.now();
 
       try {
-        await ctx.client.rest.get(Client.Routes.channel(ctx.channelId));
+        await ctx.client.rest.get(`/channels/${ctx.channelId}`);
         return Date.now() - started;
       } catch {
         return null;
@@ -38,13 +38,13 @@ createCommand({
       .addFields({
         name: p.latencyField,
         value: [
-          `${p.gateway}: ${formatLatency(ctx.client.ws.ping)}`,
+          `${p.gateway}: ${formatLatency(((ctx.client as any).ws?.ping ?? -1))}`,
           `${p.api}: ${formatLatency(restLatency)}`,
           `${p.message}: ${formatLatency(messageDelay)}`,
         ].join('\n'),
         inline: true,
       })
-      .setFooter({ text: p.footer(ctx.user.username) })
+      .setFooter({ text: p.footer(((ctx.user as any).username ?? 'unknown')) })
       .setTimestamp();
 
     await ctx.reply({ embeds: [embed] });

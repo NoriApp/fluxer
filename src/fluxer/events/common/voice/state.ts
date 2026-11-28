@@ -1,4 +1,4 @@
-import { Events } from '@fluxerjs/core';
+import { Events } from 'wumbly';
 import { client, createEvent } from '#base';
 import { handleBotRemoved, refreshAlone } from '#nori/structures/manager/lavalink.js';
 

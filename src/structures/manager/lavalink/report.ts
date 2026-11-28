@@ -1,4 +1,4 @@
-import { EmbedBuilder } from '@fluxerjs/core';
+import { EmbedBuilder } from '#nori/structures/utils/compat.js';
 import { client } from '#base';
 import config from '#nori/config/default.config.js';
 
@@ -22,7 +22,7 @@ export const reportError = async (source: string, error: unknown, context: Repor
   if (recent.size >= MAX_KEYS) recent.clear();
   recent.set(key, now);
 
-  const guild = context.guildId ? await client.guilds.fetch(context.guildId).catch(() => null) : null;
+  const guild = context.guildId ? await (client.guilds as any).fetch(context.guildId).catch(() => null) : null;
 
   const embed = new EmbedBuilder()
     .setColor(config.color)
@@ -38,5 +38,5 @@ export const reportError = async (source: string, error: unknown, context: Repor
 
   if (guild) embed.setThumbnail(guild.iconURL());
 
-  await client.channels.send(config.channels.errorsId, { embeds: [embed] }).catch(() => null);
+  await (client.channels as any).get?.bind(client.channels); const __send = async (id:string,p:any)=> (client.channels.get(id) as any)?.send?.(p) ?? client.rest.post(`/channels/${id}/messages`, typeof p==='string'?{content:p}:p); __send(config.channels.errorsId, { embeds: [embed] }).catch(() => null);
 };

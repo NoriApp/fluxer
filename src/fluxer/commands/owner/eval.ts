@@ -55,7 +55,7 @@ createCommand({
       client: ctx.client,
       message: ctx.message,
       user: ctx.user,
-      guildId: ctx.guildId,
+      guildId: ctx.guildId as string,
       channelId: ctx.channelId,
       args: ctx.args,
       prefix: ctx.prefix,

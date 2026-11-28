@@ -1,4 +1,5 @@
-import { EmbedBuilder, type Message } from '@fluxerjs/core';
+import { type Message } from 'wumbly';
+import { EmbedBuilder } from '#nori/structures/utils/compat.js';
 import config from '#nori/config/default.config.js';
 import { db } from '#nori/db/index.js';
 import { resolveLanguage } from '#nori/i18n/index.js';
@@ -47,7 +48,7 @@ const addReaction = async (prompt: Message, key: string) => {
 
   for (let attempt = 1; attempt <= REACTION_ATTEMPTS; attempt++) {
     try {
-      await prompt.react(emoji);
+      await (prompt as any).react?.(emoji);
       return;
     } catch (error) {
       if (attempt === REACTION_ATTEMPTS) {
@@ -106,14 +107,14 @@ const doneEmbed = (language: LanguageOption) => {
 const waitForReaction = async (prompt: Message, userId: string, keys: string[]) => {
   const byId = new Map(keys.map((key) => [parseEmoji(key).id, key]));
 
-  const collector = prompt.createReactionCollector({
-    filter: (reaction, user) => user.id === userId && !!reaction.emoji.id && byId.has(reaction.emoji.id),
+  const collector = (prompt as any).createReactionCollector?.({
+    filter: (reaction: any, user: any) => user.id === userId && !!reaction.emoji.id && byId.has(reaction.emoji.id),
     max: 1,
     time: TIMEOUT,
   });
 
   const result = new Promise<string | null>((resolve) => {
-    collector.on('collect', (reaction) => resolve(byId.get(reaction.emoji.id as string) ?? null));
+    collector.on('collect', (reaction: any) => resolve(byId.get(reaction.emoji.id as string) ?? null));
     collector.on('end', () => resolve(null));
   });
 
@@ -124,7 +125,7 @@ const waitForReaction = async (prompt: Message, userId: string, keys: string[]) 
 
   const answer = await result;
 
-  await prompt.removeAllReactions().catch(() => null);
+  await (prompt as any).removeAllReactions?.().catch(() => null);
 
   return answer;
 };

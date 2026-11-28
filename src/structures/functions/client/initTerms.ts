@@ -1,4 +1,4 @@
-import type { Message } from '@fluxerjs/core';
+import type { Message } from 'wumbly';
 import { db } from '#nori/db/index.js';
 import { handleTermsReply, runTerms } from '#nori/fluxer/menu/common/etc/terms.js';
 

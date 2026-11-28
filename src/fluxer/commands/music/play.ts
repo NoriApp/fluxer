@@ -1,4 +1,4 @@
-import { EmbedBuilder, GuildChannel } from '@fluxerjs/core';
+import { EmbedBuilder, GuildChannel } from '#nori/structures/utils/compat.js';
 import axios from 'axios';
 import { createCommand } from '#base';
 import config from '#nori/config/default.config.js';
@@ -80,7 +80,7 @@ createCommand({
     }
 
     const guild =
-      ctx.client.guilds.get(ctx.guildId) ?? (await ctx.client.guilds.fetch(ctx.guildId).catch(() => null));
+      ctx.client.guilds.get(ctx.guildId) ?? (await (ctx.client.guilds as any).fetch(ctx.guildId).catch(() => null));
     const me = guild ? (guild.members.me ?? (await guild.fetchMe().catch(() => null))) : null;
 
     if (me) {
@@ -106,10 +106,10 @@ createCommand({
       }
     }
 
-    const requester = { id: ctx.user.id, username: ctx.user.username };
+    const requester = { id: ctx.user.id, username: ((ctx.user as any).username ?? 'unknown') };
 
     const result = await searchTrack({
-      guildId: ctx.guildId,
+      guildId: ctx.guildId as string,
       voiceChannelId,
       textChannelId: ctx.channelId,
       query,
@@ -124,7 +124,7 @@ createCommand({
     const tracks = result.tracks.map((track) => toQueueTrack(track, requester));
 
     enqueue({
-      guildId: ctx.guildId,
+      guildId: ctx.guildId as string,
       voiceChannelId,
       textChannelId: ctx.channelId,
       tracks,

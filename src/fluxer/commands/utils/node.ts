@@ -1,4 +1,4 @@
-import { EmbedBuilder } from '@fluxerjs/core';
+import { EmbedBuilder } from '#nori/structures/utils/compat.js';
 import { createCommand } from '#base';
 import config from '#nori/config/default.config.js';
 import { Category, setDescription } from '#nori/lib/category.js';
@@ -60,7 +60,7 @@ createCommand({
       .setTitle(n.title)
       .setColor(config.color)
       .addFields(...fields)
-      .setFooter({ text: n.footer(ctx.user.username) })
+      .setFooter({ text: n.footer(((ctx.user as any).username ?? 'unknown')) })
       .setTimestamp();
 
     await ctx.reply({ embeds: [embed] });

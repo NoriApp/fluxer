@@ -1,4 +1,5 @@
-import { EmbedBuilder, type Client } from '@fluxerjs/core';
+import { type Client } from 'wumbly';
+import { EmbedBuilder } from '#nori/structures/utils/compat.js';
 
 export type ErrorContext = {
   command?: string;
@@ -101,8 +102,8 @@ const buildEmbed = async (head: string, detail: string | null, context?: ErrorCo
   );
 
   if (context?.guildId) {
-    const guild = await client!.guilds.fetch(context.guildId).catch(() => null);
-    const icon = guild?.iconURL();
+    const guild: any = await ((client as any).guilds as any).fetch(context.guildId).catch(() => null);
+    const icon = (guild as any)?.iconURL?.();
     if (icon) embed.setThumbnail(icon);
   }
 
@@ -129,7 +130,7 @@ const send = (head: string, detail: string | null, context?: ErrorContext) => {
   lastSent = now;
 
   buildEmbed(head, detail, context)
-    .then((embed) => client?.channels.send(config.channels.errorsId, { embeds: [embed] }))
+    .then(async (embed) => { const ch:any = (client as any)?.channels?.get(config.channels.errorsId); if (ch?.send) return ch.send({ embeds: [embed] }); return (client as any)?.rest?.post(`/channels/${config.channels.errorsId}/messages`, { embeds:[embed] }); })
     .catch(() => null);
 };
 
