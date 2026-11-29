@@ -50,13 +50,12 @@ createCommand({
       return;
     }
 
-    let guild =
+    // The gateway guild payload may omit owner/role metadata, so fetch the
+    // authoritative guild before checking permissions.
+    const guild =
+      (await fetchGuild(ctx.client, ctx.guildId)) ??
       ctx.client.guilds.get(ctx.guildId) ??
       (await (ctx.client.guilds as any).fetch?.(ctx.guildId).catch(() => null));
-
-    if (!guild || !Array.isArray((guild as any).roles)) {
-      guild = (await fetchGuild(ctx.client, ctx.guildId)) ?? guild;
-    }
 
     if (!guild) {
       await reply(ctx.t.general.guildOnly);

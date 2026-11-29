@@ -86,12 +86,12 @@ createCommand({
       return;
     }
 
-    let guild =
-      ctx.client.guilds.get(ctx.guildId) ?? (await (ctx.client.guilds as any).fetch?.(ctx.guildId).catch(() => null));
-
-    if (!guild || !Array.isArray((guild as any).roles)) {
-      guild = (await fetchGuild(ctx.client, ctx.guildId)) ?? guild;
-    }
+    // The gateway guild payload may omit owner/role metadata, so fetch the
+    // authoritative guild before checking permissions.
+    const guild =
+      (await fetchGuild(ctx.client, ctx.guildId)) ??
+      ctx.client.guilds.get(ctx.guildId) ??
+      (await (ctx.client.guilds as any).fetch?.(ctx.guildId).catch(() => null));
     const meId = String((ctx.client.user as any)?.id ?? '');
 
     if (guild && meId) {
