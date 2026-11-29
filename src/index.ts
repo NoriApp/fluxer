@@ -9,7 +9,14 @@ import '#nori/db/index.js';
 import '#nori/structures/functions/client/constants.js';
 import { getLanguage, type Language } from '#nori/i18n/index.js';
 import { handleTermsReply, initTerms } from '#nori/structures/functions/client/initTerms.js';
-import type { Category, Descriptions, Locale } from '#nori/lib/category.js';
+import { Category } from '#nori/lib/category.js';
+import type { Descriptions, Locale } from '#nori/lib/category.js';
+import { createMiddleware } from '#nori/structures/middleware/api.js';
+import type { CommandMiddleware } from '#nori/structures/middleware/api.js';
+import { musicMiddleware } from '#nori/structures/middleware/music.js';
+
+export { createMiddleware };
+export type { CommandMiddleware, MiddlewareNext } from '#nori/structures/middleware/api.js';
 
 Object.assign(globalThis, { env: loadedEnv, config: loadedConfig });
 
@@ -41,6 +48,8 @@ export type CommandContext = {
   voiceManager: typeof client.voice;
   reply: Message['reply'];
   t: Language;
+  /** Canonical command name, filled by `createCommand`. */
+  name?: string;
 };
 
 export type Command = {
@@ -52,6 +61,7 @@ export type Command = {
   aliases?: string[];
   initTerms?: boolean;
   hidden?: boolean;
+  middlewares?: CommandMiddleware[];
   run: (ctx: CommandContext) => Promise<void> | void;
 };
 
@@ -72,12 +82,29 @@ type Emitter = {
 };
 
 export function createCommand(command: Command) {
+  const middlewares =
+    command.middlewares ??
+    (command.category === Category.Music ? [musicMiddleware] : []);
+
   const registered: RegisteredCommand = {
     ...command,
     run: async (ctx) => {
       if (command.initTerms !== false && !(await initTerms(ctx.message as any))) return;
       const t = await getLanguage(ctx.user.id);
-      await command.run({ ...ctx, t });
+      const full: CommandContext = { ...ctx, t, name: command.name };
+
+      let index = -1;
+      const next = async (): Promise<void> => {
+        index += 1;
+        const middleware = middlewares[index];
+        if (middleware) {
+          await middleware.run(full, next);
+          return;
+        }
+        await command.run(full);
+      };
+
+      await next();
     },
   };
 
