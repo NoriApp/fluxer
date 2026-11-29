@@ -9,12 +9,12 @@ import {
   describeRestError,
   editOverwrite,
   fetchGuild,
+  canManageChannels,
   fetchMember,
   fetchOverwrites,
   hasPermission,
   isTextChannel,
   memberPermissions,
-  missingPermissions,
 } from '#nori/structures/utils/permissions.js';
 
 const BOT_PERMISSIONS = ['ManageChannels'] as const;
@@ -69,13 +69,9 @@ createCommand({
     const member = await fetchMember(ctx.client, ctx.guildId, ctx.user.id);
     const userPermissions = memberPermissions(guild, ctx.user.id, overwrites, member);
 
-    if (userPermissions !== null) {
-      const missing = missingPermissions(userPermissions, USER_PERMISSIONS);
-
-      if (missing.length > 0) {
-        await ctx.reply({ content: permissions.userMissing(translate(missing)) });
-        return;
-      }
+    if (!canManageChannels(guild, ctx.user.id, userPermissions)) {
+      await ctx.reply({ content: permissions.userMissing(translate(USER_PERMISSIONS)) });
+      return;
     }
 
     const everyone = overwrites.find(

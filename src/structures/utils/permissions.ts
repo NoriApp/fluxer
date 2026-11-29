@@ -231,3 +231,24 @@ export const fetchGuild = async (client: any, guildId: string): Promise<any | nu
     return null;
   }
 };
+
+/** Whether `userId` owns the guild. */
+export const isGuildOwner = (guild: any, userId: string): boolean =>
+  String(guild?.ownerId ?? guild?.owner_id ?? '') === String(userId);
+
+/**
+ * Owners and administrators can always manage channels; moderators with
+ * ManageChannels can too. Unknown permissions deny by default.
+ */
+export const canManageChannels = (
+  guild: any,
+  userId: string,
+  permissions: bigint | null,
+): boolean => {
+  if (isGuildOwner(guild, userId)) return true;
+  if (permissions === null) return false;
+  return (
+    hasPermission(permissions, PermissionFlags.Administrator) ||
+    hasPermission(permissions, PermissionFlags.ManageChannels)
+  );
+};
