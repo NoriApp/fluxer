@@ -1,9 +1,22 @@
-import { EmbedBuilder, GuildChannel, OverwriteType, PermissionFlags } from '#nori/structures/utils/compat.js';
+import { EmbedBuilder } from '#nori/structures/utils/compat.js';
 import { createCommand } from '#base';
 import config from '#nori/config/default.config.js';
 import { Category, setDescription } from '#nori/lib/category.js';
+import {
+  OverwriteType,
+  PermissionFlags,
+  describeRestError,
+  editOverwrite,
+  fetchGuild,
+  canManageChannels,
+  fetchMember,
+  fetchOverwrites,
+  hasPermission,
+  isTextChannel,
+  memberPermissions,
+} from '#nori/structures/utils/permissions.js';
 
-const BOT_PERMISSIONS = ['ManageChannels', 'ManageRoles'] as const;
+const BOT_PERMISSIONS = ['ManageChannels'] as const;
 const USER_PERMISSIONS = ['ManageChannels'] as const;
 const LOCK_PERMISSION = PermissionFlags.SendMessages;
 
@@ -30,60 +43,59 @@ createCommand({
 
     const channel =
       ctx.client.channels.get(ctx.channelId) ??
-      (await (ctx.client.channels as any).fetch(ctx.channelId).catch(() => null));
+      (await (ctx.client.channels as any).fetch?.(ctx.channelId).catch(() => null));
 
-    if (!(channel instanceof GuildChannel) || !(typeof (channel as any).isTextBased==="function" ? (channel as any).isTextBased() : true)) {
+    if (!channel || !isTextChannel(channel)) {
       await reply(m.notTextChannel);
       return;
     }
 
+    // The gateway guild payload may omit owner/role metadata, so fetch the
+    // authoritative guild before checking permissions.
     const guild =
-      ctx.client.guilds.get(ctx.guildId) ?? (await (ctx.client.guilds as any).fetch(ctx.guildId).catch(() => null));
+      (await fetchGuild(ctx.client, ctx.guildId)) ??
+      ctx.client.guilds.get(ctx.guildId) ??
+      (await (ctx.client.guilds as any).fetch?.(ctx.guildId).catch(() => null));
 
     if (!guild) {
       await reply(ctx.t.general.guildOnly);
       return;
     }
 
-    const me = guild.members.me ?? (await guild.members.fetchMe().catch(() => null));
-    const botPermissions = me?.permissionsIn(channel);
+    const overwrites = await fetchOverwrites(ctx.client, channel).catch(() => []);
 
-    if (botPermissions && !botPermissions.has((PermissionFlags as any).Administrator)) {
-      const missing = botPermissions.missing([...BOT_PERMISSIONS]);
+    const member = await fetchMember(ctx.client, ctx.guildId, ctx.user.id);
+    const userPermissions = memberPermissions(guild, ctx.user.id, overwrites, member);
 
-      if (missing.length > 0) {
-        await ctx.reply({ content: permissions.missing(translate(missing)) });
-        return;
-      }
+    if (!canManageChannels(guild, ctx.user.id, userPermissions)) {
+      await ctx.reply({ content: permissions.userMissing(translate(USER_PERMISSIONS)) });
+      return;
     }
 
-    const member = await guild.members.resolve(ctx.user.id).catch(() => null);
-    const memberPermissions = member?.permissionsIn(channel);
-    const isOwner = guild.ownerId === ctx.user.id;
+    const everyone = overwrites.find(
+      (item) => String(item.id) === String(ctx.guildId) && item.type === OverwriteType.Role,
+    );
 
-    if (!isOwner && !memberPermissions?.has((PermissionFlags as any).Administrator)) {
-      const missing = memberPermissions?.missing([...USER_PERMISSIONS]) ?? [...USER_PERMISSIONS];
-
-      if (missing.length > 0) {
-        await ctx.reply({ content: permissions.userMissing(translate(missing)) });
-        return;
-      }
-    }
-
-    const everyone = ((channel as any).permissionOverwrites?.cache ?? new Map()).get(ctx.guildId);
-    const locked = everyone?.deny.has(LOCK_PERMISSION) ?? false;
-
-    if (locked) {
+    if (everyone && hasPermission(everyone.deny, LOCK_PERMISSION)) {
       await reply(m.alreadyLocked(`<#${channel.id}>`));
       return;
     }
 
+    const allow = everyone?.allow ?? 0n;
+    const deny = (everyone?.deny ?? 0n) | LOCK_PERMISSION;
+
     try {
-      await (channel as any).permissionOverwrites?.edit?.(ctx.guildId, {
+      await editOverwrite(ctx.client as any, channel.id, ctx.guildId, {
         type: OverwriteType.Role,
-        deny: [LOCK_PERMISSION],
+        allow,
+        deny,
       });
-    } catch {
+    } catch (error) {
+      if (describeRestError(error) === 'forbidden') {
+        await ctx.reply({ content: permissions.missing(translate(BOT_PERMISSIONS)) });
+        return;
+      }
+
       await reply(m.failed);
       return;
     }

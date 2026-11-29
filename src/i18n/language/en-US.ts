@@ -132,6 +132,7 @@ export default {
       nowPlaying: (title: string) => `Now playing: **${title}**`,
       skipped: 'Song skipped.',
       failed: (title: string) => `I couldn't play **${title}**.`,
+      nodeOffline: '> [!CAUTION]\n> The music node is offline right now. Please try again soon.',
     },
     moderation: {
       lock: {

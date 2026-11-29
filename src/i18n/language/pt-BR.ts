@@ -129,6 +129,7 @@ export default {
       nowPlaying: (title: string) => `Tocando agora: **${title}**`,
       skipped: 'Música pulada.',
       failed: (title: string) => `Não consegui tocar **${title}**.`,
+      nodeOffline: '> [!CAUTION]\n> O node de música está desligado no momento. Tente novamente em breve.',
     },
     moderation: {
       lock: {
