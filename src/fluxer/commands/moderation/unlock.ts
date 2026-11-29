@@ -5,21 +5,21 @@ import { Category, setDescription } from '#nori/lib/category.js';
 import {
   OverwriteType,
   PermissionFlags,
-  deleteOverwrite,
-  describeRestError,
-  editOverwrite,
-  fetchGuild,
-  canManageChannels,
-  fetchMember,
-  fetchOverwrites,
   hasPermission,
-  isTextChannel,
-  memberPermissions,
-} from '#nori/structures/utils/permissions.js';
+  readOverwrites,
+} from 'wumbly';
+import {
+  canManageChannels,
+  describeRestError,
+  fetchGuild,
+  fetchMember,
+  refreshOverwrites,
+} from '#nori/structures/utils/channel-access.js';
 
 const BOT_PERMISSIONS = ['ManageChannels'] as const;
 const USER_PERMISSIONS = ['ManageChannels'] as const;
 const LOCK_PERMISSION = PermissionFlags.SendMessages;
+const TEXT_CHANNEL_TYPES = new Set([0, 1, 5, 10, 11, 12]);
 
 createCommand({
   name: 'unlock',
@@ -42,18 +42,21 @@ createCommand({
         .map((name) => permissions.names[name as keyof typeof permissions.names] ?? name)
         .join(', ');
 
-    const channel =
+    const channel: any =
       ctx.client.channels.get(ctx.channelId) ??
       (await (ctx.client.channels as any).fetch?.(ctx.channelId).catch(() => null));
 
-    if (!channel || !isTextChannel(channel)) {
+    const isText =
+      typeof channel?.isTextBased === 'function'
+        ? Boolean(channel.isTextBased())
+        : TEXT_CHANNEL_TYPES.has(Number(channel?.type));
+
+    if (!channel || !isText) {
       await reply(m.notTextChannel);
       return;
     }
 
-    // The gateway guild payload may omit owner/role metadata, so fetch the
-    // authoritative guild before checking permissions.
-    const guild =
+    const guild: any =
       (await fetchGuild(ctx.client, ctx.guildId)) ??
       ctx.client.guilds.get(ctx.guildId) ??
       (await (ctx.client.guilds as any).fetch?.(ctx.guildId).catch(() => null));
@@ -63,12 +66,10 @@ createCommand({
       return;
     }
 
-    const overwrites = await fetchOverwrites(ctx.client, channel).catch(() => []);
-
+    const overwrites = await refreshOverwrites(ctx.client, channel).catch(() => readOverwrites(channel));
     const member = await fetchMember(ctx.client, ctx.guildId, ctx.user.id);
-    const userPermissions = memberPermissions(guild, ctx.user.id, overwrites, member);
 
-    if (!canManageChannels(guild, ctx.user.id, userPermissions)) {
+    if (!canManageChannels(guild, ctx.user.id, member, overwrites)) {
       await ctx.reply({ content: permissions.userMissing(translate(USER_PERMISSIONS)) });
       return;
     }
@@ -87,12 +88,22 @@ createCommand({
 
     try {
       if (deny === 0n && allow === 0n) {
-        await deleteOverwrite(ctx.client as any, channel.id, ctx.guildId);
-      } else {
-        await editOverwrite(ctx.client as any, channel.id, ctx.guildId, {
+        if (typeof channel.permissionOverwrites?.delete === 'function') {
+          await channel.permissionOverwrites.delete(ctx.guildId);
+        } else {
+          await ctx.client.rest.delete(`/channels/${channel.id}/permissions/${ctx.guildId}`);
+        }
+      } else if (typeof channel.permissionOverwrites?.edit === 'function') {
+        await channel.permissionOverwrites.edit(ctx.guildId, {
           type: OverwriteType.Role,
           allow,
           deny,
+        });
+      } else {
+        await ctx.client.rest.put(`/channels/${channel.id}/permissions/${ctx.guildId}`, {
+          type: OverwriteType.Role,
+          allow: allow.toString(),
+          deny: deny.toString(),
         });
       }
     } catch (error) {
@@ -100,7 +111,6 @@ createCommand({
         await ctx.reply({ content: permissions.missing(translate(BOT_PERMISSIONS)) });
         return;
       }
-
       await reply(m.failed);
       return;
     }

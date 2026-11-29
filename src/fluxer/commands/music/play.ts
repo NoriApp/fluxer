@@ -3,13 +3,8 @@ import axios from 'axios';
 import { createCommand } from '#base';
 import config from '#nori/config/default.config.js';
 import { Category, setDescription } from '#nori/lib/category.js';
-import {
-  fetchGuild,
-  fetchMember,
-  fetchOverwrites,
-  memberPermissions,
-  missingPermissions,
-} from '#nori/structures/utils/permissions.js';
+import { computePermissions, PermissionFlags } from 'wumbly';
+import { fetchGuild, fetchMember, refreshOverwrites } from '#nori/structures/utils/channel-access.js';
 import {
   enqueue,
   isLavalinkReady,
@@ -86,9 +81,7 @@ createCommand({
       return;
     }
 
-    // The gateway guild payload may omit owner/role metadata, so fetch the
-    // authoritative guild before checking permissions.
-    const guild =
+    const guild: any =
       (await fetchGuild(ctx.client, ctx.guildId)) ??
       ctx.client.guilds.get(ctx.guildId) ??
       (await (ctx.client.guilds as any).fetch?.(ctx.guildId).catch(() => null));
@@ -99,26 +92,26 @@ createCommand({
       const voiceChannel = ctx.client.channels.get(voiceChannelId);
       const textChannel = ctx.client.channels.get(ctx.channelId);
 
-      const voiceOverwrites = voiceChannel
-        ? await fetchOverwrites(ctx.client, voiceChannel).catch(() => [])
-        : [];
-      const textOverwrites = textChannel
-        ? await fetchOverwrites(ctx.client, textChannel).catch(() => [])
-        : [];
+      const [voiceOverwrites, textOverwrites] = await Promise.all([
+        voiceChannel ? refreshOverwrites(ctx.client, voiceChannel).catch(() => []) : Promise.resolve([]),
+        textChannel ? refreshOverwrites(ctx.client, textChannel).catch(() => []) : Promise.resolve([]),
+      ]);
 
-      const voicePermissions = voiceChannel ? memberPermissions(guild, meId, voiceOverwrites, meMember) : null;
-      const textPermissions = textChannel ? memberPermissions(guild, meId, textOverwrites, meMember) : null;
+      const missingFlags = (channel: any, overwrites: any[], required: readonly string[]) => {
+        if (!channel) return [];
+        const perms = computePermissions(guild, meMember, { permission_overwrites: overwrites });
+        return required.filter((name) => !perms.has(PermissionFlags[name as keyof typeof PermissionFlags]));
+      };
 
       const missing = [
-        ...(voicePermissions !== null ? missingPermissions(voicePermissions, VOICE_PERMISSIONS) : []),
-        ...(textPermissions !== null ? missingPermissions(textPermissions, TEXT_PERMISSIONS) : []),
+        ...missingFlags(voiceChannel, voiceOverwrites, VOICE_PERMISSIONS),
+        ...missingFlags(textChannel, textOverwrites, TEXT_PERMISSIONS),
       ];
 
       if (missing.length > 0) {
         const names = [...new Set(missing)].map(
           (name) => permissions.names[name as keyof typeof permissions.names] ?? name,
         );
-
         await ctx.reply({ content: permissions.missing(names.join(', ')) }).catch(() => null);
         return;
       }

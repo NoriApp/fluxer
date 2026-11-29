@@ -16,13 +16,6 @@ export class EmbedBuilder {
   toJSON() { return this.data; }
 }
 
-export class GuildChannel {
-  id: string = '';
-  static isInstance(ch: any): boolean { return !!ch && typeof ch === 'object'; }
-}
-
-export const OverwriteType = { Role: 0, Member: 1 } as const;
-export const PermissionFlags = { SendMessages: 1n << 11n, ViewChannel: 1n << 10n, Administrator: 1n << 3n } as const;
 export class VoiceChannel { id=''; guildId=''; guild:any=null; }
 export class ShardingManager {
   constructor(..._args: any[]) {}
